@@ -125,7 +125,7 @@ def _receipt_series(pos: pd.DataFrame, dates: list[str], flag: str, date_col: st
 
 def emerging_drivers(*, is_surging: bool, surge_ratio: float, notices: list, memo_docs: list[str],
                      planner_commitments: list[dict], cover: float | None,
-                     stuck_pos: pd.DataFrame) -> tuple[int, list[dict]]:
+                     stuck_pos: pd.DataFrame, location: str = "") -> tuple[int, list[dict]]:
     """
     Score CHANGE signals that make a location urgent this week.
 
@@ -143,7 +143,8 @@ def emerging_drivers(*, is_surging: bool, surge_ratio: float, notices: list, mem
     drivers: list[dict] = []
     if is_surging:
         drivers.append({"driver": "Demand surge", "points": 3, "sources": ["Engine 1"],
-                        "evidence": f"Orders over the last 7 days are {surge_ratio - 1:+.0%} vs the prior 28-day average."})
+                        "evidence": f"{location} orders over the last 7 days are {surge_ratio - 1:+.0%} vs the prior "
+                                    "28-day average."})
     for n in notices:
         window = (f" by {n.delay_min_days}–{n.delay_max_days} days" if n.delay_min_days is not None else "")
         drivers.append({"driver": "Supplier delay notice", "points": 3, "sources": [n.doc_id] + n.related_docs,
@@ -170,7 +171,8 @@ def emerging_drivers(*, is_surging: bool, surge_ratio: float, notices: list, mem
             pts = 0
         if pts:
             drivers.append({"driver": "Thin cover", "points": pts, "sources": ["Engine 2"],
-                            "evidence": f"Physical stock lasts about {cover:.1f} days at the planning demand rate."})
+                            "evidence": f"Physical stock at {location} lasts about {cover:.1f} days at the "
+                                        "planning demand rate."})
     if len(stuck_pos):
         ids = ", ".join(f"{r.PO_ID} ({r.Ordered_Units} u, {r.category})" for r in stuck_pos.itertuples())
         drivers.append({"driver": "Uncertain inbound supply", "points": 1, "sources": ["Supplier_Deliveries"],
@@ -270,7 +272,7 @@ def run_shortage(bundle: DataBundle, fc: ForecastResult, commitments: list[dict]
         score, drivers = emerging_drivers(
             is_surging=bool(w["is_surging"]), surge_ratio=float(w["surge_ratio"]),
             notices=product_notices, memo_docs=memo_products.get(pid, []),
-            planner_commitments=my_commits, cover=cover, stuck_pos=stuck,
+            planner_commitments=my_commits, cover=cover, stuck_pos=stuck, location=f"{pid} {wid}",
         )
         if w["stockout_days_28"] > 0:
             reasons.append(f"{int(w['stockout_days_28'])} stockout day(s) in the last 28 days: "

@@ -33,7 +33,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import forecast, intelligence, meta, shortage, supplier
+from app.api import dashboard, forecast, intelligence, meta, shortage, supplier
 from app.core import config
 from app.core.llm_config import load_llm_settings
 from app.services.analysis_service import get_forecast
@@ -90,6 +90,7 @@ async def value_error_handler(_: Request, exc: ValueError) -> JSONResponse:
 
 # Every router is mounted under /api so the frontend can use one base URL.
 app.include_router(meta.router, prefix="/api")
+app.include_router(dashboard.router, prefix="/api")
 app.include_router(forecast.router, prefix="/api")
 app.include_router(shortage.router, prefix="/api")
 app.include_router(supplier.router, prefix="/api")

@@ -46,6 +46,13 @@ def get_retriever() -> DocumentRetriever:
     return DocumentRetriever(get_bundle().documents)
 
 
+@lru_cache(maxsize=1)
+def get_dashboard() -> dict:
+    """Executive dashboard roll-up of all engines (no new calculations)."""
+    from app.services.dashboard_service import build_dashboard  # local import avoids a cycle
+    return build_dashboard(get_bundle(), get_forecast(), get_default_shortage(), get_supplier_risk())
+
+
 def reset_all() -> None:
     """Reload the workbook and drop every cached engine result."""
     reload_bundle()
@@ -53,3 +60,4 @@ def reset_all() -> None:
     get_default_shortage.cache_clear()
     get_supplier_risk.cache_clear()
     get_retriever.cache_clear()
+    get_dashboard.cache_clear()

@@ -2,37 +2,35 @@
  * App shell: sidebar navigation + top bar + the active page.
  *
  * NAVIGATION DESIGN
- * We use a simple `page` state variable instead of a router library. The
- * dashboard has six fixed pages and no deep links are needed for the demo,
- * so a router would add a dependency without adding value.
+ * A simple `page` state variable instead of a router library: the dashboard
+ * has six fixed pages, so a router would add a dependency without adding
+ * value. Every page receives `navigate(pageId)` so cards can link to detail
+ * pages (e.g. a dashboard alert opens Inventory Intelligence).
+ *
+ * DEMO DEEP LINKS (read once from the URL):
+ *   ?page=inventory&product=P103      open a page with a preselected product
+ *   ?page=ask&auto=1                  ask the business question on load
+ * An unknown ?page value falls back to the dashboard.
  *
  * The top bar calls GET /api/health once to show whether the backend is
  * reachable and which date the data runs up to ("as of").
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Activity, BrainCircuit, Database, LayoutDashboard, Package, TrendingUp, Truck,
 } from 'lucide-react'
 import { api } from './services/api'
 import { useApi } from './hooks/useApi'
+import AskPage from './pages/AskPage'
+import DashboardPage from './pages/DashboardPage'
 import DataQuality from './pages/DataQuality'
 import ForecastPage from './pages/ForecastPage'
 import InventoryPage from './pages/InventoryPage'
 import SupplierPage from './pages/SupplierPage'
-import AskPage from './pages/AskPage'
 
-/** Temporary placeholder for pages built in later phases. */
-function ComingSoon({ title }) {
-  return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-      {title} is wired up in a later phase.
-    </div>
-  )
-}
-
-// Sidebar entries. `component` is what renders in the main area.
+// Sidebar entries, in the order of the demo story. `component` renders in the main area.
 const PAGES = [
-  { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard, component: () => <ComingSoon title="Executive dashboard" /> },
+  { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard, component: DashboardPage },
   { id: 'forecast', label: 'Demand Forecasting', icon: TrendingUp, component: ForecastPage },
   { id: 'inventory', label: 'Inventory Intelligence', icon: Package, component: InventoryPage },
   { id: 'suppliers', label: 'Supplier Intelligence', icon: Truck, component: SupplierPage },
@@ -40,11 +38,23 @@ const PAGES = [
   { id: 'quality', label: 'Data Quality', icon: Database, component: DataQuality },
 ]
 
+function initialPage() {
+  const requested = new URLSearchParams(window.location.search).get('page')
+  return PAGES.some((p) => p.id === requested) ? requested : 'dashboard'
+}
+
 export default function App() {
-  const [page, setPage] = useState(new URLSearchParams(window.location.search).get('page') || 'forecast')
+  const [page, setPage] = useState(initialPage)
+  const mainRef = useRef(null)
   const health = useApi(() => api.health(), [])
   const active = PAGES.find((p) => p.id === page)
   const Page = active.component
+
+  /** Switch page and scroll back to the top, so a linked page opens at its start. */
+  const navigate = (id) => {
+    setPage(id)
+    mainRef.current?.scrollTo({ top: 0 })
+  }
 
   return (
     <div className="flex h-full">
@@ -61,7 +71,7 @@ export default function App() {
           {PAGES.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => setPage(id)}
+              onClick={() => navigate(id)}
               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
                 page === id ? 'bg-slate-800 text-white' : 'hover:bg-slate-800/60 hover:text-white'
               }`}
@@ -71,7 +81,8 @@ export default function App() {
           ))}
         </nav>
         <div className="px-5 py-4 text-[11px] leading-relaxed text-slate-500">
-          HCLTech Hackathon prototype. Figures are computed in Python from the supplied workbook.
+          HCLTech Hackathon prototype. Every figure is computed in Python from the supplied workbook;
+          the optional LLM only explains them.
         </div>
       </aside>
 
@@ -89,8 +100,8 @@ export default function App() {
             )}
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto px-8 py-6">
-          <Page />
+        <main ref={mainRef} className="flex-1 overflow-y-auto px-8 py-6">
+          <Page navigate={navigate} />
         </main>
       </div>
     </div>

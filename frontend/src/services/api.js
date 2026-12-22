@@ -32,6 +32,7 @@ export function errorMessage(err) {
 // Each function returns the response body (`.data`) so callers get plain JSON.
 export const api = {
   health: () => client.get('/health').then((r) => r.data),
+  dashboard: () => client.get('/dashboard/summary').then((r) => r.data),
   products: () => client.get('/products').then((r) => r.data.items),
   warehouses: () => client.get('/warehouses').then((r) => r.data.items),
   dataQuality: () => client.get('/data/quality').then((r) => r.data),
