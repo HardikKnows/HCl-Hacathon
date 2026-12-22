@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+frontend/dist/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+
+# Hackathon materials (challenge brief + dataset) are NOT published.
+# Place the workbook at Usecase/IIT_Supply_Chain_Hackathon_Dataset 1.xlsx
+# (or set SCI_DATASET_PATH) to run the app. See README.
+Usecase/
