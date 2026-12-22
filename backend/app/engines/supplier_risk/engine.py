@@ -270,8 +270,10 @@ def contradiction_checks(bundle: DataBundle) -> list[dict]:
     ratio = (s206["Unit_Cost_INR"] / s206["Product_ID"].map(std))
     out.append({"status": "consistent" if abs(ratio.mean() - 1.25) < 0.005 else "contradiction",
                 "topic": "S206 price premium", "sources": ["Brief", "DOC-006", "Supplier_Deliveries"],
-                "detail": (f"The brief and DOC-006 state a 25% premium. In the PO data S206's unit cost is "
-                           f"{ratio.min():.2f}x to {ratio.max():.2f}x the standard price across all products.")})
+                "detail": ("The brief and DOC-006 state a 25% premium. In the PO data S206's unit cost is "
+                           + (f"exactly {ratio.min():.2f}x the standard price on every product."
+                              if abs(ratio.max() - ratio.min()) < 0.005 else
+                              f"{ratio.min():.2f}x to {ratio.max():.2f}x the standard price across products."))})
     return out
 
 
